@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Master AI - Alex Smart Student</title>
+    <style>
+        :root { --primary: #1e40af; --accent: #f59e0b; --bg: #f0f4f8; --white: #ffffff; --green: #16a34a; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; padding: 15px; }
+        .app-container { width: 100%; max-width: 850px; background: var(--white); border-radius: 30px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); padding: 25px; border: 5px solid #e2e8f0; margin: auto; }
+        .header { text-align: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 15px; margin-bottom: 20px; }
+        .control-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; background: #f8fafc; padding: 20px; border-radius: 20px; margin-bottom: 20px; }
+        input, select { padding: 12px; border-radius: 12px; border: 2px solid #cbd5e1; font-size: 16px; width: 100%; box-sizing: border-box; }
+        .chat-zone { min-height: 250px; background: #fff; border: 3px dashed #cbd5e1; border-radius: 25px; padding: 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; margin-bottom: 20px; position: relative; }
+        #aiMsg { font-size: 24px; color: var(--primary); font-weight: 800; line-height: 1.4; }
+        #userMsg { margin-top: 15px; font-size: 18px; color: #64748b; font-style: italic; background: #f1f5f9; padding: 10px 20px; border-radius: 15px; }
+        .mic-btn { width: 100%; padding: 20px; border: none; border-radius: 50px; font-size: 22px; font-weight: bold; cursor: pointer; background: var(--primary); color: white; box-shadow: 0 8px 15px rgba(30,64,175,0.3); transition: 0.3s; }
+        .mic-btn.active { background: #ef4444; animation: pulse 1s infinite; }
+        .feedback-panel { display: none; background: #fffbeb; border-left: 6px solid var(--accent); padding: 15px; border-radius: 10px; margin-top: 20px; }
+        .correct { color: var(--green); font-weight: bold; margin: 0 3px; }
+        .wrong { color: #dc2626; text-decoration: underline; cursor: pointer; font-weight: bold; margin: 0 3px; }
+        .cert { display: none; text-align: center; border: 15px double #d4af37; padding: 40px; margin-top: 30px; background: white; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(0.98); } 100% { transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h1 style="color:var(--primary); margin:0;">🤖 Speak English with Alex</h1>
+        <p style="color:#64748b; font-weight:600;">Teachers: Mrs. Yen & Mrs. Bich</p>
+    </div>
+
+    <div class="control-panel">
+        <input id="stuName" placeholder="Tên học sinh..." oninput="localStorage.setItem('alex_stu', this.value)">
+        <select id="mode" onchange="initSession()">
+            <option value="AI_ASK">AI Hỏi - Học sinh trả lời (20 Unit)</option>
+            <option value="STU_ASK">Học sinh hỏi - Alex trả lời (Alex Thông Minh)</option>
+        </select>
+        <select id="unitSelect" onchange="initSession()" style="grid-column: span 2;"></select>
+    </div>
+
+    <div class="chat-zone">
+        <div id="aiMsg">Hello! I'm Alex. Let's practice English together!</div>
+        <div id="userMsg">...</div>
+    </div>
+
+    <button id="micBtn" class="mic-btn" onclick="toggleMic()">🎙 BẮT ĐẦU NÓI</button>
+
+    <div id="feedback" class="feedback-panel">
+        <div style="margin-bottom:8px; font-weight:bold;">Sửa lỗi phát âm (Bấm vào từ để nghe lại):</div>
+        <div id="resultText"></div>
+    </div>
+
+    <div id="cert" class="cert">
+        <h2 style="color:#854d0e; font-family:serif;">GIẤY KHEN HOÀN THÀNH BÀI HỌC</h2>
+        <p>Chúc mừng em:</p>
+        <h1 id="certName" style="color:var(--primary); text-decoration:underline;">Student</h1>
+        <p>Đã hoàn thành xuất sắc các mẫu câu Tiếng Anh lớp 5!</p>
+        <div style="font-size:40px;">⭐⭐⭐⭐⭐</div>
+        <div style="display:flex; justify-content:space-between; margin-top:50px; font-weight:bold;">
+            <span>Cô Trần Thị Kim Yến</span>
+            <span>Cô Phạm Thị Ngọc Bích</span>
+        </div>
+    </div>
+</div>
+
+<script>
+// DỮ LIỆU 20 UNIT CHÍNH XÁC TỪ FILE CỦA CÔ
+const unitData = {
+    1: { n: "Unit 1: All about me!", q: ["Can you tell me about yourself?", "Where do you live?", "What's your favourite colour?", "What's your favourite animal?", "What's your favourite food?", "What's your favourite sport?"] },
+    2: { n: "Unit 2: Our homes", q: ["Do you live in this house?", "Do you live in this flat?", "Do you live in this building?", "Do you live in this tower?", "What's your address?"] },
+    3: { n: "Unit 3: My foreign friends", q: ["What nationality is he or she?", "What's he or she like?"] },
+    4: { n: "Unit 4: Our free-time activities", q: ["What do you like doing in your free time?", "What do you do at the weekend?"] },
+    5: { n: "Unit 5: My future job", q: ["What would you like to be in the future?", "Why would you like to be a teacher?", "Why would you like to be a firefighter?", "Why would you like to be a gardener?", "Why would you like to be a reporter?"] },
+    6: { n: "Unit 6: Our school rooms", q: ["Could you tell me the way to the art room, please?", "Where's the music room?"] },
+    7: { n: "Unit 7: Our favourite school activities", q: ["What school activity does he or she like?", "Why does he or she like solving maths problems?"] },
+    8: { n: "Unit 8: In our classroom", q: ["Where are the crayons?", "Whose pen is this?"] },
+    9: { n: "Unit 9: Our outdoor activities", q: ["Were you at the campsite last week?", "What did you do yesterday?"] },
+    10: { n: "Unit 10: Our school trip", q: ["Did they go to Ba Na Hills?", "What did they do there?"] },
+    11: { n: "Unit 11: My family's holidays", q: ["Did you swim?", "What did your family do in Ha Long Bay?"] },
+    12: { n: "Unit 12: Festivals", q: ["Will you make banh chung for Tet?", "Where will you go at Tet?"] },
+    13: { n: "Unit 13: School festivals", q: ["What will you do on Children's Day?", "What food will you have at the party?", "What drinks will you have at the party?"] },
+    14: { n: "Unit 14: Staying healthy", q: ["How do you stay healthy?", "How often do you do yoga?"] },
+    15: { n: "Unit 15: Health problems", q: ["What's the matter?", "What should I do?"] },
+    16: { n: "Unit 16: Seasons and weather", q: ["How's the weather in Ha Noi in summer?", "What do you usually wear in winter?"] },
+    17: { n: "Unit 17: Stories", q: ["Who are the main characters in the story?", "How did he or she sing?"] },
+    18: { n: "Unit 18: Landmarks", q: ["Where do you want to visit?", "How can I get to Dragon Bridge?"] },
+    19: { n: "Unit 19: My favourite places", q: ["What do you think of Hoi An Old Town?", "How far is it from Da Nang to Hoi An?"] },
+    20: { n: "Unit 20: My summer plans", q: ["Where are you going to visit this summer?", "What are you going to do?"] }
+};
+
+// BỘ NÃO THÔNG MINH CỦA ALEX (Tổng hợp từ file Lớp 3, 4, 5)
+const alexBrain = {
+    info: {
+        name: "My name is Alex. I'm eleven years old. I'm in class 5/3 at Oxford Primary School.",
+        home: "I live in a tall tower at 65 Le Loi Street. It's in the city and it's very busy.",
+        family: "There are four people in my family: my parents, my younger sister and me. My father is a doctor and my mother is a teacher.",
+        hobby: "In my free time, I like watering the flowers and riding my bike. At the weekend, I usually surf the Internet.",
+        past: "Last summer, I went to Ba Na Hills and Ha Long Bay. I swam in the sea and ate seafood. It was great!",
+        future: "I'd like to be a pilot because I want to fly planes and visit many foreign countries.",
+        health: "I stay healthy by doing morning exercise. But today I have a toothache because I ate too many sweets.",
+        story: "I like the story of the fox and the crow. I think the fox is very clever.",
+        weather: "I like sunny weather because I can go for a walk and play football."
+    },
+    answer(q) {
+        q = q.toLowerCase();
+        if (q.includes("name") || q.includes("who are you")) return this.info.name;
+        if (q.includes("live") || q.includes("address") || q.includes("house") || q.includes("tower")) return this.info.home;
+        if (q.includes("family") || q.includes("father") || q.includes("mother") || q.includes("sister") || q.includes("people")) return this.info.family;
+        if (q.includes("hobby") || q.includes("free time") || q.includes("weekend") || q.includes("like doing")) return this.info.hobby;
+        if (q.includes("last summer") || q.includes("trip") || q.includes("did you do") || q.includes("yesterday")) return this.info.past;
+        if (q.includes("future") || q.includes("want to be") || q.includes("job") || q.includes("teacher")) return this.info.future;
+        if (q.includes("matter") || q.includes("healthy") || q.includes("toothache")) return this.info.health;
+        if (q.includes("story") || q.includes("character")) return this.info.story;
+        if (q.includes("weather") || q.includes("winter") || q.includes("summer")) return this.info.weather;
+        if (q.includes("how are you")) return "I'm fine, thank you! How about you?";
+        return "I'm sorry, can you say that again? I'm a student so I'm still learning!";
+    }
+};
+
+let currentQ = 0;
+let isRec = false;
+const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+recognition.lang = 'en-US';
+
+function initSession() {
+    const sel = document.getElementById('unitSelect');
+    if(sel.innerHTML === "") {
+        for(let k in unitData) {
+            let opt = document.createElement('option');
+            opt.value = k; opt.innerText = unitData[k].n;
+            sel.appendChild(opt);
+        }
+    }
+    currentQ = 0;
+    document.getElementById('cert').style.display = 'none';
+    document.getElementById('feedback').style.display = 'none';
+    const mode = document.getElementById('mode').value;
+    document.getElementById('unitSelect').style.display = (mode === 'AI_ASK') ? 'block' : 'none';
+    
+    let msg = (mode === 'AI_ASK') ? unitData[sel.value].q[0] : "Hi! I'm Alex from class 5/3. Ask me about my family, my house at 65 Le Loi street or my dreams!";
+    document.getElementById('aiMsg').innerText = msg;
+    speak(msg);
+}
+
+function toggleMic() {
+    if(isRec) { recognition.stop(); return; }
+    recognition.start();
+    isRec = true;
+    document.getElementById('micBtn').classList.add('active');
+    document.getElementById('micBtn').innerText = "🛑 ALEX ĐANG NGHE...";
+}
+
+recognition.onresult = (e) => {
+    const said = e.results[0][0].transcript;
+    document.getElementById('userMsg').innerText = "Em nói: " + said;
+    const mode = document.getElementById('mode').value;
+
+    if(mode === 'AI_ASK') {
+        const qs = unitData[document.getElementById('unitSelect').value].q;
+        currentQ++;
+        if(currentQ < qs.length) {
+            setTimeout(() => {
+                document.getElementById('aiMsg').innerText = qs[currentQ];
+                speak(qs[currentQ]);
+            }, 1000);
+        } else {
+            setTimeout(() => { document.getElementById('cert').style.display = 'block'; document.getElementById('certName').innerText = document.getElementById('stuName').value || "Học sinh giỏi"; }, 1500);
+        }
+    } else {
+        let reply = alexBrain.answer(said);
+        document.getElementById('aiMsg').innerText = reply;
+        speak(reply);
+        // Chế độ học sinh hỏi cũng có giấy chứng nhận sau 5 câu hỏi
+        currentQ++;
+        if(currentQ >= 5) { document.getElementById('cert').style.display = 'block'; document.getElementById('certName').innerText = document.getElementById('stuName').value || "Học sinh giỏi"; }
+    }
+    showCorrection(said, e.results[0][0].confidence);
+};
+
+recognition.onend = () => {
+    isRec = false;
+    document.getElementById('micBtn').classList.remove('active');
+    document.getElementById('micBtn').innerText = "🎙 BẮT ĐẦU NÓI";
+};
+
+function showCorrection(text, conf) {
+    document.getElementById('feedback').style.display = 'block';
+    let html = "";
+    text.split(" ").forEach(w => {
+        let cls = (conf > 0.85) ? 'correct' : 'wrong';
+        html += `<span class="${cls}" onclick="speak('${w}')">${w}</span> `;
+    });
+    document.getElementById('resultText').innerHTML = html;
+}
+
+function speak(t) {
+    window.speechSynthesis.cancel();
+    let msg = new SpeechSynthesisUtterance(t);
+    msg.lang = 'en-GB'; // Giọng Anh-Anh chuẩn
+    msg.rate = 0.9;
+    msg.pitch = 1.1; // Giọng hơi cao kiểu trẻ con
+    window.speechSynthesis.speak(msg);
+}
+
+window.onload = () => {
+    document.getElementById('stuName').value = localStorage.getItem('alex_stu') || "";
+    initSession();
+};
+</script>
+</body>
+</html>
